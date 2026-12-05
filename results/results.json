@@ -1,0 +1,800 @@
+{
+  "meta": {
+    "date": "2026-12-05T15:54:24.502Z",
+    "quick": false,
+    "cpu": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz",
+    "logicalCores": 8,
+    "ramGB": 7.8,
+    "os": "Windows_NT 10.0.26300",
+    "durationSec": 7,
+    "warmupSec": 3,
+    "rounds": 3,
+    "connections": 50,
+    "sweep": [
+      1,
+      10,
+      50,
+      100,
+      200
+    ],
+    "sweepDurationSec": 5,
+    "sweepRounds": 2,
+    "versions": {
+      "node": "22.14.0",
+      "express": "5.3.0",
+      "autocannon": "9.0.0",
+      "python": "3.12.4",
+      "fastapi": "0.165.2",
+      "uvicorn": "0.55.0",
+      "pydantic": "2.14.4",
+      "flask": "3.1.3",
+      "waitress": "3.0.2"
+    }
+  },
+  "servers": [
+    {
+      "key": "node",
+      "name": "Node.js",
+      "stack": "Express 5 · 1 process",
+      "port": 3001
+    },
+    {
+      "key": "fastapi",
+      "name": "FastAPI",
+      "stack": "Uvicorn · 1 worker",
+      "port": 3002
+    },
+    {
+      "key": "flask",
+      "name": "Flask",
+      "stack": "Waitress · 1 process, 8 threads",
+      "port": 3003
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "plaintext",
+      "title": "Plain text",
+      "path": "/plaintext",
+      "method": "GET",
+      "what": "Returns the string \"Hello, World!\". Measures raw framework overhead."
+    },
+    {
+      "key": "json",
+      "title": "Small JSON",
+      "path": "/json",
+      "method": "GET",
+      "what": "Serializes a one-field JSON object. The most common API response."
+    },
+    {
+      "key": "users",
+      "title": "Large JSON (500 rows)",
+      "path": "/users",
+      "method": "GET",
+      "what": "Serializes a list of 500 user objects (~50 KB) on every request."
+    },
+    {
+      "key": "params",
+      "title": "Path + query params",
+      "path": "/items/42?q=hello",
+      "method": "GET",
+      "what": "Routes /items/{id}, converts id to int, reads a query string."
+    },
+    {
+      "key": "post",
+      "title": "POST JSON + validation",
+      "path": "/echo",
+      "method": "POST",
+      "what": "Parses a JSON request body, validates field types, returns a summary."
+    },
+    {
+      "key": "cpu",
+      "title": "CPU-bound work",
+      "path": "/cpu",
+      "method": "GET",
+      "what": "Computes recursive fibonacci(22) (~28k calls) per request."
+    },
+    {
+      "key": "io",
+      "title": "I/O wait (50 ms)",
+      "path": "/io",
+      "method": "GET",
+      "what": "Waits 50 ms, like a database or upstream API call, then responds."
+    }
+  ],
+  "results": {
+    "node": {
+      "memIdle": 46,
+      "scenarios": {
+        "plaintext": {
+          "rps": 2743,
+          "total": 19199,
+          "latAvg": 17.72,
+          "p50": 15,
+          "p90": 27,
+          "p99": 51,
+          "max": 198,
+          "mbPerSec": 0.46,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            2687,
+            2743,
+            2825
+          ],
+          "mem": 111
+        },
+        "json": {
+          "rps": 2886,
+          "total": 20199,
+          "latAvg": 16.82,
+          "p50": 15,
+          "p90": 24,
+          "p99": 44,
+          "max": 84,
+          "mbPerSec": 0.54,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            2886,
+            3144,
+            2820
+          ],
+          "mem": 113
+        },
+        "users": {
+          "rps": 514,
+          "total": 3601,
+          "latAvg": 96.21,
+          "p50": 93,
+          "p90": 126,
+          "p99": 329,
+          "max": 506,
+          "mbPerSec": 28.01,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            492,
+            514,
+            571
+          ],
+          "mem": 84
+        },
+        "params": {
+          "rps": 2282,
+          "total": 15968,
+          "latAvg": 21.4,
+          "p50": 19,
+          "p90": 33,
+          "p99": 78,
+          "max": 146,
+          "mbPerSec": 0.42,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            1669,
+            2661,
+            2282
+          ],
+          "mem": 109
+        },
+        "post": {
+          "rps": 664,
+          "total": 4646,
+          "latAvg": 74.41,
+          "p50": 74,
+          "p90": 116,
+          "p99": 143,
+          "max": 157,
+          "mbPerSec": 0.16,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            868,
+            619,
+            664
+          ],
+          "mem": 102
+        },
+        "cpu": {
+          "rps": 405,
+          "total": 2833,
+          "latAvg": 123.07,
+          "p50": 80,
+          "p90": 313,
+          "p99": 704,
+          "max": 1120,
+          "mbPerSec": 0.07,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            425,
+            369,
+            405
+          ],
+          "mem": 87
+        },
+        "io": {
+          "rps": 638,
+          "total": 4465,
+          "latAvg": 77.64,
+          "p50": 74,
+          "p90": 97,
+          "p99": 193,
+          "max": 229,
+          "mbPerSec": 0.11,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            711,
+            638,
+            507
+          ],
+          "mem": 94
+        }
+      },
+      "sweep": [
+        {
+          "connections": 1,
+          "rps": 1617,
+          "total": 8087,
+          "latAvg": 0.12,
+          "p50": 0,
+          "p90": 0,
+          "p99": 2,
+          "max": 74,
+          "mbPerSec": 0.3,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            1372,
+            1617
+          ]
+        },
+        {
+          "connections": 10,
+          "rps": 1286,
+          "total": 6428,
+          "latAvg": 7.25,
+          "p50": 5,
+          "p90": 14,
+          "p99": 44,
+          "max": 71,
+          "mbPerSec": 0.24,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            1286,
+            1110
+          ]
+        },
+        {
+          "connections": 50,
+          "rps": 1351,
+          "total": 6757,
+          "latAvg": 36.22,
+          "p50": 26,
+          "p90": 75,
+          "p99": 197,
+          "max": 308,
+          "mbPerSec": 0.25,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            1170,
+            1351
+          ]
+        },
+        {
+          "connections": 100,
+          "rps": 1083,
+          "total": 5415,
+          "latAvg": 91.32,
+          "p50": 60,
+          "p90": 197,
+          "p99": 517,
+          "max": 803,
+          "mbPerSec": 0.2,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            1060,
+            1083
+          ]
+        },
+        {
+          "connections": 200,
+          "rps": 2726,
+          "total": 13628,
+          "latAvg": 72.85,
+          "p50": 70,
+          "p90": 96,
+          "p99": 300,
+          "max": 400,
+          "mbPerSec": 0.51,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            1035,
+            2726
+          ]
+        }
+      ],
+      "memPeak": 113
+    },
+    "fastapi": {
+      "memIdle": 49,
+      "scenarios": {
+        "plaintext": {
+          "rps": 2525,
+          "total": 17672,
+          "latAvg": 19.27,
+          "p50": 18,
+          "p90": 28,
+          "p99": 37,
+          "max": 111,
+          "mbPerSec": 0.35,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            2137,
+            2780,
+            2525
+          ],
+          "mem": 56
+        },
+        "json": {
+          "rps": 2052,
+          "total": 14362,
+          "latAvg": 23.84,
+          "p50": 21,
+          "p90": 33,
+          "p99": 41,
+          "max": 103,
+          "mbPerSec": 0.3,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            2580,
+            2052,
+            1999
+          ],
+          "mem": 57
+        },
+        "users": {
+          "rps": 29,
+          "total": 202,
+          "latAvg": 1463.27,
+          "p50": 1460,
+          "p90": 1616,
+          "p99": 1617,
+          "max": 1617,
+          "mbPerSec": 1.57,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            29,
+            29,
+            36
+          ],
+          "mem": 50
+        },
+        "params": {
+          "rps": 1323,
+          "total": 9261,
+          "latAvg": 37.15,
+          "p50": 34,
+          "p90": 54,
+          "p99": 75,
+          "max": 96,
+          "mbPerSec": 0.18,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            763,
+            1338,
+            1323
+          ],
+          "mem": 52
+        },
+        "post": {
+          "rps": 622,
+          "total": 4356,
+          "latAvg": 79.64,
+          "p50": 71,
+          "p90": 115,
+          "p99": 177,
+          "max": 184,
+          "mbPerSec": 0.12,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            622,
+            565,
+            641
+          ],
+          "mem": 56
+        },
+        "cpu": {
+          "rps": 57,
+          "total": 402,
+          "latAvg": 826.8,
+          "p50": 758,
+          "p90": 1128,
+          "p99": 1193,
+          "max": 1202,
+          "mbPerSec": 0.01,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            41,
+            57,
+            57
+          ],
+          "mem": 53
+        },
+        "io": {
+          "rps": 515,
+          "total": 3606,
+          "latAvg": 96.45,
+          "p50": 94,
+          "p90": 119,
+          "p99": 191,
+          "max": 215,
+          "mbPerSec": 0.07,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            562,
+            515,
+            393
+          ],
+          "mem": 53
+        }
+      },
+      "sweep": [
+        {
+          "connections": 1,
+          "rps": 850,
+          "total": 4252,
+          "latAvg": 0.87,
+          "p50": 1,
+          "p90": 1,
+          "p99": 1,
+          "max": 3,
+          "mbPerSec": 0.12,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            789,
+            850
+          ]
+        },
+        {
+          "connections": 10,
+          "rps": 925,
+          "total": 4626,
+          "latAvg": 10.31,
+          "p50": 9,
+          "p90": 14,
+          "p99": 25,
+          "max": 140,
+          "mbPerSec": 0.13,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            820,
+            925
+          ]
+        },
+        {
+          "connections": 50,
+          "rps": 838,
+          "total": 4192,
+          "latAvg": 58.97,
+          "p50": 54,
+          "p90": 81,
+          "p99": 135,
+          "max": 148,
+          "mbPerSec": 0.12,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            838,
+            819
+          ]
+        },
+        {
+          "connections": 100,
+          "rps": 1059,
+          "total": 5297,
+          "latAvg": 93.61,
+          "p50": 86,
+          "p90": 112,
+          "p99": 248,
+          "max": 284,
+          "mbPerSec": 0.15,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            1042,
+            1059
+          ]
+        },
+        {
+          "connections": 200,
+          "rps": 2494,
+          "total": 12469,
+          "latAvg": 79.65,
+          "p50": 65,
+          "p90": 102,
+          "p99": 356,
+          "max": 375,
+          "mbPerSec": 0.36,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            1292,
+            2494
+          ]
+        }
+      ],
+      "memPeak": 57
+    },
+    "flask": {
+      "memIdle": 39,
+      "scenarios": {
+        "plaintext": {
+          "rps": 892,
+          "total": 6243,
+          "latAvg": 55.35,
+          "p50": 53,
+          "p90": 76,
+          "p99": 120,
+          "max": 145,
+          "mbPerSec": 0.13,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            1105,
+            742,
+            892
+          ],
+          "mem": 39
+        },
+        "json": {
+          "rps": 856,
+          "total": 5995,
+          "latAvg": 57.64,
+          "p50": 53,
+          "p90": 92,
+          "p99": 113,
+          "max": 127,
+          "mbPerSec": 0.13,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            814,
+            856,
+            928
+          ],
+          "mem": 39
+        },
+        "users": {
+          "rps": 211,
+          "total": 1476,
+          "latAvg": 232.01,
+          "p50": 215,
+          "p90": 317,
+          "p99": 512,
+          "max": 547,
+          "mbPerSec": 11.47,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            245,
+            211,
+            203
+          ],
+          "mem": 33
+        },
+        "params": {
+          "rps": 762,
+          "total": 5336,
+          "latAvg": 64.79,
+          "p50": 60,
+          "p90": 93,
+          "p99": 157,
+          "max": 193,
+          "mbPerSec": 0.11,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            740,
+            961,
+            762
+          ],
+          "mem": 37
+        },
+        "post": {
+          "rps": 492,
+          "total": 3446,
+          "latAvg": 99.99,
+          "p50": 80,
+          "p90": 154,
+          "p99": 279,
+          "max": 330,
+          "mbPerSec": 0.1,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            492,
+            382,
+            573
+          ],
+          "mem": 36
+        },
+        "cpu": {
+          "rps": 50,
+          "total": 349,
+          "latAvg": 920.76,
+          "p50": 916,
+          "p90": 1195,
+          "p99": 2110,
+          "max": 2194,
+          "mbPerSec": 0.01,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            47,
+            50,
+            53
+          ],
+          "mem": 36
+        },
+        "io": {
+          "rps": 145,
+          "total": 1016,
+          "latAvg": 336.56,
+          "p50": 336,
+          "p90": 355,
+          "p99": 427,
+          "max": 433,
+          "mbPerSec": 0.02,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            146,
+            145,
+            142
+          ],
+          "mem": 27
+        }
+      },
+      "sweep": [
+        {
+          "connections": 1,
+          "rps": 786,
+          "total": 3932,
+          "latAvg": 1.01,
+          "p50": 1,
+          "p90": 1,
+          "p99": 1,
+          "max": 3,
+          "mbPerSec": 0.12,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            786,
+            612
+          ]
+        },
+        {
+          "connections": 10,
+          "rps": 784,
+          "total": 3919,
+          "latAvg": 12.23,
+          "p50": 12,
+          "p90": 18,
+          "p99": 24,
+          "max": 34,
+          "mbPerSec": 0.12,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            580,
+            784
+          ]
+        },
+        {
+          "connections": 50,
+          "rps": 657,
+          "total": 3287,
+          "latAvg": 74.77,
+          "p50": 64,
+          "p90": 117,
+          "p99": 182,
+          "max": 250,
+          "mbPerSec": 0.1,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            657,
+            612
+          ]
+        },
+        {
+          "connections": 100,
+          "rps": 663,
+          "total": 3314,
+          "latAvg": 144.03,
+          "p50": 132,
+          "p90": 182,
+          "p99": 285,
+          "max": 389,
+          "mbPerSec": 0.1,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            632,
+            663
+          ]
+        },
+        {
+          "connections": 200,
+          "rps": 762,
+          "total": 3809,
+          "latAvg": 127.12,
+          "p50": 110,
+          "p90": 187,
+          "p99": 350,
+          "max": 386,
+          "mbPerSec": 0.11,
+          "errors": 0,
+          "timeouts": 0,
+          "non2xx": 0,
+          "rounds": [
+            762,
+            712
+          ]
+        }
+      ],
+      "memPeak": 39
+    }
+  }
+}

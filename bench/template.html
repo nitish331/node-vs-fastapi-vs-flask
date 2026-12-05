@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backend API speed: Node.js vs FastAPI vs Flask</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --wash: rgba(11,11,11,0.04); --good: #006c10; --warn-bg: #fff6df;
+    --s-node: #257de0; --s-fastapi: #f47230; --s-flask: #00b894;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+      --wash: rgba(255,255,255,0.05); --good: #53c556; --warn-bg: #2d2511;
+      --s-node: #338ced; --s-fastapi: #e76624; --s-flask: #00a888;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 48px 0 4px; }
+  .sub { color: var(--ink-2); margin: 0 0 4px; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: 13px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 20px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+  .legend em { font-style: normal; color: var(--ink-2); }
+
+  .hero { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 16px; margin-top: 28px; }
+  .hero .verdict { display: flex; flex-direction: column; justify-content: center; }
+  .hero .big { font-size: 34px; font-weight: 650; line-height: 1.1; }
+  .tile .label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .tile .num { font-size: 32px; font-weight: 650; margin: 6px 0 0; }
+  .tile .num small { font-size: 15px; font-weight: 500; color: var(--ink-2); }
+  .tile .meta { color: var(--ink-2); font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td .lat { display: block; color: var(--ink-2); font-size: 12px; }
+  td.best { font-weight: 700; }
+  td.best::before { content: "✓ "; color: var(--good); }
+  .winner { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+  tr:hover td { background: var(--wash); }
+  .tablewrap { overflow-x: auto; padding: 4px 8px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 12px 0 16px; }
+  .seg button { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 0;
+    padding: 7px 14px; cursor: pointer; border-right: 1px solid var(--border); }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .scn h3 { margin: 0; font-size: 16px; }
+  .scn .what { color: var(--ink-2); font-size: 13px; margin: 2px 0 14px; min-height: 39px; }
+  .scn .path { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--ink-2); }
+  .bars { display: flex; flex-direction: column; gap: 2px; }
+  .bar-row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; padding: 3px 0; border-radius: 4px; }
+  .bar-row:hover { background: var(--wash); }
+  .bar-row .name { font-size: 13px; color: var(--ink-2); }
+  .track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .fill { height: 16px; border-radius: 0 4px 4px 0; flex: none; min-width: 2px; }
+  .val { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .scn .foot { margin-top: 12px; font-size: 13px; }
+  .scn .foot b { font-weight: 600; }
+  .warn { background: var(--warn-bg); border-radius: 6px; padding: 2px 6px; font-size: 12px; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .chart h3 { margin: 0 0 2px; font-size: 16px; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink-2); }
+  .chart .end { fill: var(--ink); font-weight: 600; }
+
+  #tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15); display: none; min-width: 160px; }
+  #tip .t { font-weight: 600; margin-bottom: 4px; }
+  #tip .r { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  #tip .r span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+  #tip .r span:last-child { font-variant-numeric: tabular-nums; }
+
+  ul.notes { padding-left: 20px; margin: 8px 0 0; }
+  ul.notes li { margin: 6px 0; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr 1fr; } .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Which backend is faster? Node.js vs FastAPI vs Flask</h1>
+  <p class="sub" id="subtitle"></p>
+  <p class="sub small">Rust was not measured: it isn't installed on this machine.</p>
+  <div class="legend" id="legend"></div>
+
+  <section class="hero" id="hero"></section>
+
+  <h2>Who wins each case</h2>
+  <p class="muted small" id="tableNote"></p>
+  <div class="card tablewrap"><table id="winTable"></table></div>
+
+  <h2>Why the results look like this</h2>
+  <div class="card">
+    <ul class="notes" style="margin:0">
+      <li><b>Simple responses (plain text, small JSON, params):</b> Node.js and FastAPI are both async, event-loop servers, so they stay close. Flask runs on threads under Python's GIL, which adds per-request cost.</li>
+      <li><b>Large JSON is FastAPI's weak spot.</b> When an endpoint returns a plain Python list, FastAPI walks every object through <code>jsonable_encoder</code> before serializing it. Returning <code>JSONResponse(USERS)</code>, or <code>ORJSONResponse</code>, skips that step and is usually many times faster. This test keeps the default code most people write.</li>
+      <li><b>CPU-bound work:</b> V8 compiles JavaScript to machine code. CPython interprets bytecode and the GIL lets only one thread compute at a time, so both Python servers fall far behind here. Multiple worker processes are the usual fix in Python.</li>
+      <li><b>I/O wait:</b> this is where the concurrency model shows. Node.js and FastAPI hold all 50 waiting requests on one event loop, while Flask can only wait on 8 at once (one per thread), so its throughput is capped at about 8 ÷ 0.05 s ≈ 160 req/s.</li>
+      <li><b>Absolute numbers drifted</b> during the 12-minute run as the laptop heated up, which shows in the concurrency sweep. Every round rotated the server order, so the comparison <em>between</em> servers stays fair even when the raw numbers move.</li>
+    </ul>
+  </div>
+
+  <h2>Results by test</h2>
+  <p class="muted small" id="metricNote"></p>
+  <div class="seg" role="group" aria-label="Metric">
+    <button data-metric="rps" aria-pressed="true">Requests / sec</button>
+    <button data-metric="p50" aria-pressed="false">Median latency (p50)</button>
+    <button data-metric="p99" aria-pressed="false">Tail latency (p99)</button>
+  </div>
+  <div class="grid" id="cards"></div>
+
+  <h2>How each server copes as concurrency rises</h2>
+  <p class="muted small" id="sweepNote"></p>
+  <div class="two" style="margin-top:16px">
+    <div class="card chart"><h3>Throughput</h3><div class="muted small">Requests per second · higher is better</div><div id="sweepRps"></div></div>
+    <div class="card chart"><h3>Tail latency (p99)</h3><div class="muted small">Milliseconds · lower is better</div><div id="sweepP99"></div></div>
+  </div>
+
+  <h2>Memory use</h2>
+  <p class="muted small">Working set of the server process (MB) · lower is better</p>
+  <div class="two" style="margin-top:16px" id="memory"></div>
+
+  <h2>How this was measured</h2>
+  <div class="card" id="method"></div>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const D = /*__DATA__*/null;
+const S = D.servers, SC = D.scenarios, R = D.results, M = D.meta;
+const color = (k) => `var(--s-${k})`;
+const sw = (k) => `<i class="sw" style="background:${color(k)}"></i>`;
+const nf = new Intl.NumberFormat("en-US");
+const fmtMs = (v) => v == null ? "–" : (v < 10 ? v.toFixed(1) : nf.format(Math.round(v))) + " ms";
+const METRICS = {
+  rps: { label: "Requests / sec", better: "higher", fmt: (v) => nf.format(v) + " req/s", short: (v) => nf.format(v) },
+  p50: { label: "Median latency (p50)", better: "lower", fmt: fmtMs, short: fmtMs },
+  p99: { label: "Tail latency (p99)", better: "lower", fmt: fmtMs, short: fmtMs },
+};
+const errs = (r) => (r.errors || 0) + (r.timeouts || 0) + (r.non2xx || 0);
+
+// rank servers for a scenario+metric; returns {order, lead}
+function rank(scKey, metric) {
+  const hi = METRICS[metric].better === "higher";
+  const order = S.map((s) => ({ s, v: R[s.key].scenarios[scKey][metric] }))
+    .sort((a, b) => hi ? b.v - a.v : a.v - b.v);
+  const [a, b] = order;
+  const tie = a.v === b.v;
+  const lead = hi ? a.v / b.v : (a.v > 0 ? b.v / a.v : Infinity);
+  return { order, tie, lead };
+}
+const leadText = (lead) => !isFinite(lead) ? "" : lead >= 1.995 ? `${lead.toFixed(1)}×` : `${Math.round((lead - 1) * 100)}%`;
+
+/* ---------- header ---------- */
+const d = new Date(M.date);
+document.getElementById("subtitle").textContent =
+  `Measured ${d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} on ${M.cpu} (${M.logicalCores} threads, ${M.ramGB} GB RAM), Windows. ` +
+  `${M.connections} concurrent connections. Each number is the median of ${M.rounds} runs of ${M.durationSec} s each, after a ${M.warmupSec} s warm-up.` + (M.quick ? " QUICK SMOKE RUN: numbers are rough." : "");
+document.getElementById("legend").innerHTML = S.map((s) => `<span>${sw(s.key)}<b>${s.name}</b><em>${s.stack}</em></span>`).join("");
+
+/* ---------- hero ---------- */
+const wins = Object.fromEntries(S.map((s) => [s.key, 0]));
+SC.forEach((sc) => { const r = rank(sc.key, "rps"); if (!r.tie) wins[r.order[0].s.key]++; });
+const champ = [...S].sort((a, b) => wins[b.key] - wins[a.key])[0];
+const geo = (k) => Math.exp(SC.reduce((acc, sc) => acc + Math.log(R[k].scenarios[sc.key].rps || 1), 0) / SC.length);
+document.getElementById("hero").innerHTML =
+  `<div class="card verdict"><div class="muted small">Fastest overall</div><div class="big">${champ.name}</div>
+     <div class="muted small">won ${wins[champ.key]} of ${SC.length} tests on requests per second</div></div>` +
+  S.map((s) => {
+    const best = SC.map((sc) => ({ sc, v: R[s.key].scenarios[sc.key].rps })).sort((a, b) => b.v - a.v)[0];
+    return `<div class="card tile"><div class="label">${sw(s.key)}${s.name}</div>
+      <div class="num">${wins[s.key]}<small> / ${SC.length} wins</small></div>
+      <div class="meta">Typical: ${nf.format(Math.round(geo(s.key)))} req/s (geometric mean)<br>Peak: ${nf.format(best.v)} req/s on ${best.sc.title.toLowerCase()}<br>Idle memory: ${R[s.key].memIdle} MB</div></div>`;
+  }).join("");
+
+/* ---------- winner table ---------- */
+document.getElementById("tableNote").textContent =
+  "Requests per second (higher is better), with median / p99 latency underneath. ✓ marks the fastest server in each row.";
+document.getElementById("winTable").innerHTML =
+  `<thead><tr><th>Test</th>${S.map((s) => `<th><span class="winner">${sw(s.key)}${s.name}</span></th>`).join("")}<th>Winner</th><th>Lead over 2nd</th></tr></thead><tbody>` +
+  SC.map((sc) => {
+    const r = rank(sc.key, "rps");
+    const cells = S.map((s) => {
+      const x = R[s.key].scenarios[sc.key];
+      const best = !r.tie && r.order[0].s.key === s.key;
+      const e = errs(x) ? ` <span class="warn" title="errors / timeouts / non-2xx">⚠ ${nf.format(errs(x))} failed</span>` : "";
+      return `<td class="num${best ? " best" : ""}">${nf.format(x.rps)}${e}<span class="lat">${fmtMs(x.p50)} / ${fmtMs(x.p99)}</span></td>`;
+    }).join("");
+    const w = r.tie ? "Tie" : `<span class="winner">${sw(r.order[0].s.key)}${r.order[0].s.name}</span>`;
+    return `<tr><td><b>${sc.title}</b><span class="lat">${sc.method} ${sc.path}</span></td>${cells}<td>${w}</td><td class="num">${r.tie ? "–" : leadText(r.lead) + " vs " + r.order[1].s.name}</td></tr>`;
+  }).join("") + "</tbody>";
+
+/* ---------- tooltip ---------- */
+const tip = document.getElementById("tip");
+const TIPS = {}; let tipSeq = 0;
+const tipId = (html) => { const id = "t" + tipSeq++; TIPS[id] = html; return id; };
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(x + 14, innerWidth - w - 8) + "px";
+  tip.style.top = (y + h + 20 > innerHeight ? y - h - 10 : y + 14) + "px";
+}
+const hideTip = () => (tip.style.display = "none");
+document.addEventListener("mousemove", (e) => {
+  const el = e.target.closest("[data-tip]");
+  if (el) showTip(TIPS[el.dataset.tip], e.clientX, e.clientY);
+  else if (!e.target.closest("svg[data-cross]")) hideTip();
+});
+const row = (k, label, v) => `<div class="r"><span>${k ? sw(k) : ""}${label}</span><span>${v}</span></div>`;
+
+/* ---------- scenario cards ---------- */
+function renderCards(metric) {
+  const m = METRICS[metric];
+  document.getElementById("metricNote").textContent =
+    `Each card has its own scale. ${m.label}: ${m.better} is better. Hover a bar for full detail.`;
+  document.getElementById("cards").innerHTML = SC.map((sc) => {
+    const r = rank(sc.key, metric);
+    const max = Math.max(...S.map((s) => R[s.key].scenarios[sc.key][metric])) || 1;
+    const bars = S.map((s) => {
+      const x = R[s.key].scenarios[sc.key];
+      const id = tipId(`<div class="t">${s.name} · ${sc.title}</div>` +
+        row(null, "Requests / sec", nf.format(x.rps)) + row(null, "Median (p50)", fmtMs(x.p50)) +
+        row(null, "p90", fmtMs(x.p90)) + row(null, "p99", fmtMs(x.p99)) + row(null, "Max", fmtMs(x.max)) +
+        row(null, "Each run (req/s)", (x.rounds || [x.rps]).map((v) => nf.format(v)).join(" · ")) +
+        row(null, "Failed (all runs)", nf.format(errs(x))) +
+        row(null, "Memory after", (x.mem ?? "–") + " MB"));
+      const pct = Math.max(0.5, (x[metric] / max) * 100);
+      return `<div class="bar-row" data-tip="${id}"><span class="name">${s.name}</span>
+        <div class="track"><div class="fill" style="width:calc((100% - 92px) * ${pct / 100});background:${color(s.key)}"></div><span class="val">${m.short(x[metric])}</span></div></div>`;
+    }).join("");
+    const foot = r.tie ? "Tie" :
+      `<b>${r.order[0].s.name}</b> ${metric === "rps" ? "is fastest" : "has the lowest latency"}${isFinite(r.lead) ? `, ${leadText(r.lead)} ${metric === "rps" ? "more throughput than" : "lower than"} ${r.order[1].s.name}` : ""}.`;
+    return `<div class="card scn"><h3>${sc.title}</h3><div class="path">${sc.method} ${sc.path}</div>
+      <div class="what">${sc.what}</div><div class="bars">${bars}</div><div class="foot">${foot}</div></div>`;
+  }).join("");
+}
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  renderCards(b.dataset.metric);
+}));
+renderCards("rps");
+
+/* ---------- line charts (concurrency sweep) ---------- */
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+function lineChart(el, metric, fmt) {
+  const W = el.clientWidth || 480, H = 260, ml = 56, mr = 78, mt = 14, mb = 40;
+  const xs = M.sweep, iw = W - ml - mr, ih = H - mt - mb;
+  const series = S.map((s) => ({ s, pts: R[s.key].sweep.map((p) => p[metric]) }));
+  const ymax = niceMax(Math.max(...series.flatMap((x) => x.pts)) * 1.05);
+  const X = (i) => ml + (xs.length === 1 ? iw / 2 : (i / (xs.length - 1)) * iw);
+  const Y = (v) => mt + ih - (v / ymax) * ih;
+  let g = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = (ymax / 4) * i, y = Y(v);
+    g += `<line x1="${ml}" x2="${ml + iw}" y1="${y}" y2="${y}" stroke="${i ? "var(--grid)" : "var(--axis)"}" stroke-width="1"/>`;
+    g += `<text x="${ml - 8}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`;
+  }
+  xs.forEach((c, i) => (g += `<text x="${X(i)}" y="${mt + ih + 18}" text-anchor="middle">${c}</text>`));
+  g += `<text x="${ml + iw / 2}" y="${H - 4}" text-anchor="middle">Concurrent connections</text>`;
+  series.forEach(({ s, pts }) => {
+    g += `<polyline fill="none" stroke="${color(s.key)}" stroke-width="2" stroke-linejoin="round" points="${pts.map((v, i) => `${X(i)},${Y(v)}`).join(" ")}"/>`;
+    pts.forEach((v, i) => (g += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${color(s.key)}" stroke="var(--surface)" stroke-width="2"/>`));
+  });
+  // direct end labels, nudged apart
+  const ends = series.map(({ s, pts }) => ({ s, y: Y(pts[pts.length - 1]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+  ends.forEach((e) => (g += `<text class="end" x="${ml + iw + 10}" y="${e.y + 4}">${e.s.name}</text>`));
+  g += `<line class="cross" x1="0" x2="0" y1="${mt}" y2="${mt + ih}" stroke="var(--axis)" stroke-width="1" visibility="hidden"/>`;
+  g += `<rect x="${ml - 10}" y="${mt}" width="${iw + 20}" height="${ih}" fill="transparent"/>`;
+  el.innerHTML = `<svg data-cross width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${metric} by concurrency">${g}</svg>`;
+  const svg = el.querySelector("svg"), cross = svg.querySelector(".cross");
+  svg.addEventListener("mousemove", (e) => {
+    const bx = e.clientX - svg.getBoundingClientRect().left;
+    let i = Math.round(((bx - ml) / iw) * (xs.length - 1));
+    i = Math.max(0, Math.min(xs.length - 1, i));
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    const html = `<div class="t">${xs[i]} connection${xs[i] > 1 ? "s" : ""}</div>` +
+      series.map(({ s, pts }) => ({ s, v: pts[i] })).sort((a, b) => b.v - a.v)
+        .map(({ s, v }) => row(s.key, s.name, metric === "rps" ? nf.format(v) + " req/s" : fmtMs(v))).join("");
+    showTip(html, e.clientX, e.clientY);
+  });
+  svg.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+}
+document.getElementById("sweepNote").textContent =
+  `Small JSON endpoint (GET /json) at ${M.sweep.join(", ")} concurrent connections. Median of ${M.sweepRounds} runs of ${M.sweepDurationSec} s each. Hover for exact values.`;
+const drawSweeps = () => {
+  lineChart(document.getElementById("sweepRps"), "rps", (v) => v >= 1000 ? nf.format(v / 1000) + "k" : nf.format(v));
+  lineChart(document.getElementById("sweepP99"), "p99", (v) => nf.format(v));
+};
+drawSweeps();
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawSweeps, 150); });
+
+/* ---------- memory ---------- */
+document.getElementById("memory").innerHTML = [["memIdle", "Idle, just after start"], ["memPeak", "Highest reading after a test"]].map(([k, title]) => {
+  const max = Math.max(...S.map((s) => R[s.key][k]));
+  const bars = S.map((s) => {
+    const v = R[s.key][k];
+    const id = tipId(`<div class="t">${s.name}</div>` + row(null, "Idle", R[s.key].memIdle + " MB") + row(null, "Highest after a test", R[s.key].memPeak + " MB"));
+    return `<div class="bar-row" data-tip="${id}"><span class="name">${s.name}</span><div class="track"><div class="fill" style="width:calc((100% - 70px) * ${v / max});background:${color(s.key)}"></div><span class="val">${v} MB</span></div></div>`;
+  }).join("");
+  return `<div class="card scn"><h3>${title}</h3><div class="bars" style="margin-top:12px">${bars}</div></div>`;
+}).join("");
+
+/* ---------- method ---------- */
+const V = M.versions;
+document.getElementById("method").innerHTML = `
+  <p style="margin-top:0">All three servers ran on the same laptop. They stayed up for the whole run, but only one was under load at a time, and an idle server uses almost no CPU. Every server exposes the same 7 endpoints, and each endpoint was checked for a correct 200 response before load started.
+  Each test was run ${M.rounds} times per server, and the server order rotated every round, so heat build-up and background activity affected all three equally. The page shows the median run. Hover a bar to see every run.
+  The load generator was <a href="https://github.com/mcollina/autocannon">autocannon</a> ${V.autocannon}, using HTTP/1.1 keep-alive on 127.0.0.1.</p>
+  <ul class="notes">
+    <li><b>Node.js</b> ${V.node} with Express ${V.express}, a single process (no cluster mode).</li>
+    <li><b>FastAPI</b> ${V.fastapi} on Uvicorn ${V.uvicorn} (httptools parser), 1 worker, access log off, Pydantic ${V.pydantic} validates the POST body. The CPU route is a plain <code>def</code>, so it runs in FastAPI's threadpool.</li>
+    <li><b>Flask</b> ${V.flask} on Waitress ${V.waitress} with 8 threads. Waitress is the usual production server for Flask on Windows, because Gunicorn doesn't run on Windows.</li>
+    <li>Python ${V.python} for both Python servers, in an isolated virtual environment.</li>
+  </ul>
+  <p><b>Limits of this test.</b> The load generator shares the CPU with the server. Every server is limited to one process, which is fair to compare but not how you'd deploy at scale: Node cluster mode, multiple Uvicorn workers or more Waitress or Gunicorn processes would raise every number roughly in line with core count. Windows networking is slower than Linux for all three servers. The 50 ms I/O test stands in for a database call. A real database driver adds its own cost. Treat the ratios between servers as the result, not the absolute numbers.</p>
+  <p class="muted small" style="margin-bottom:0">To re-run: <code>node bench/run.js</code> in the project folder (about 12 minutes; <code>--quick</code> for a 2-minute smoke run). It rewrites <code>results/results.json</code> and this page.</p>`;
+</script>
+</body>
+</html>
